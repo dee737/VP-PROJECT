@@ -1,88 +1,86 @@
-import javax.swing.*;
+package tictactoe;
+
 import java.awt.*;
+import javax.swing.*;
 
 public class SettingsFrame extends JFrame {
-    private JComboBox<String> gameModeBox, boardBox;
-    private JCheckBox timerBox, boardInfoBox, playerCounterBox;
-    private JButton saveButton, resetButton, backButton;
-    private SettingsManager manager = new SettingsManager();
+
+    private JComboBox<String> gameModeBox;
+    private JComboBox<String> boardSizeBox;
+    private JComboBox<String> humanIconBox;
+    private JComboBox<String> botIconBox;
 
     public SettingsFrame() {
         setTitle("Settings");
+        setSize(300, 330);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(420, 560);
         setLocationRelativeTo(null);
-        setLayout(new BorderLayout());
+        setResizable(false);
 
-        JLabel title = new JLabel("Settings", SwingConstants.CENTER);
-        title.setFont(new Font("Arial", Font.BOLD, 28));
-        title.setBorder(BorderFactory.createEmptyBorder(20, 0, 20, 0));
-        add(title, BorderLayout.NORTH);
+        JPanel mainPanel = new JPanel();
+        mainPanel.setLayout(new BoxLayout(mainPanel, BoxLayout.Y_AXIS));
+        mainPanel.setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
+        mainPanel.setBackground(new Color(245, 245, 245));
 
-        JPanel form = new JPanel(new GridLayout(7, 1, 10, 10));
-        form.setBorder(BorderFactory.createEmptyBorder(10, 30, 10, 30));
+        JLabel titleLabel = new JLabel("Settings");
+        titleLabel.setFont(new Font("Arial", Font.BOLD, 20));
+        titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        gameModeBox = new JComboBox<>(new String[]{"Singleplayer", "Multiplayer"});
-        boardBox = new JComboBox<>(new String[]{"Default 3x3", "Custom 4x4", "Custom 5x5", "Custom 6x6"});
-        timerBox = new JCheckBox("Match Timer");
-        boardInfoBox = new JCheckBox("Board Info / Spots Taken");
-        playerCounterBox = new JCheckBox("Player Counter");
+        mainPanel.add(titleLabel);
+        mainPanel.add(Box.createVerticalStrut(15));
 
-        form.add(row("🎮 Gamemode", gameModeBox));
-        form.add(row("▦ Board", boardBox));
-        form.add(timerBox);
-        form.add(boardInfoBox);
-        form.add(playerCounterBox);
+        gameModeBox = new JComboBox<>(new String[]{"Singleplayer vs Bot", "Multiplayer"});
+        boardSizeBox = new JComboBox<>(new String[]{"Default 3x3", "Custom 4x4", "Custom 5x5", "Custom 6x6"});
+        humanIconBox = new JComboBox<>(new String[]{"X", "★", "♥", "☺"});
+        botIconBox = new JComboBox<>(new String[]{"O", "☆", "♦", "☻"});
 
-        saveButton = new JButton("Save settings");
-        resetButton = new JButton("Reset to default");
-        backButton = new JButton("Back to menu");
-        form.add(saveButton);
-        form.add(resetButton);
+        mainPanel.add(createRow("Gamemode:", gameModeBox));
+        mainPanel.add(createRow("Board:", boardSizeBox));
+        mainPanel.add(createRow("Human Icon:", humanIconBox));
+        mainPanel.add(createRow("Bot Icon:", botIconBox));
+        mainPanel.add(Box.createVerticalStrut(15));
 
-        add(form, BorderLayout.CENTER);
-        add(backButton, BorderLayout.SOUTH);
+        JPanel buttonPanel = new JPanel(new FlowLayout());
+        buttonPanel.setOpaque(false);
 
-        loadToUI();
-        saveButton.addActionListener(e -> saveSettings());
+        JButton saveButton = new JButton("Save");
+        JButton resetButton = new JButton("Reset");
+        JButton backButton = new JButton("Back");
+
+        saveButton.addActionListener(e -> JOptionPane.showMessageDialog(this, "Settings saved for interface preview only."));
         resetButton.addActionListener(e -> resetSettings());
-        backButton.addActionListener(e -> back());
+        backButton.addActionListener(e -> {
+            dispose();
+            new MainMenu();
+        });
+
+        buttonPanel.add(saveButton);
+        buttonPanel.add(resetButton);
+        buttonPanel.add(backButton);
+
+        mainPanel.add(buttonPanel);
+        add(mainPanel);
+        setVisible(true);
     }
 
-    private JPanel row(String label, JComponent component) {
-        JPanel p = new JPanel(new BorderLayout());
-        p.add(new JLabel(label), BorderLayout.WEST);
-        p.add(component, BorderLayout.EAST);
-        return p;
+    private JPanel createRow(String labelText, JComboBox<String> comboBox) {
+        JPanel row = new JPanel(new BorderLayout(10, 5));
+        row.setOpaque(false);
+        row.setMaximumSize(new Dimension(260, 40));
+
+        JLabel label = new JLabel(labelText);
+        label.setPreferredSize(new Dimension(90, 25));
+
+        row.add(label, BorderLayout.WEST);
+        row.add(comboBox, BorderLayout.CENTER);
+
+        return row;
     }
 
-    public void loadToUI() {
-        gameModeBox.setSelectedItem(manager.getGameMode());
-        boardBox.setSelectedIndex(manager.getBoardSize() - 3);
-        timerBox.setSelected(manager.isShowTimer());
-        boardInfoBox.setSelected(manager.isShowBoardInfo());
-        playerCounterBox.setSelected(manager.isShowPlayerCounter());
-    }
-
-    public void saveSettings() {
-        try {
-            int boardSize = boardBox.getSelectedIndex() + 3;
-            manager.applySettings(boardSize, (String) gameModeBox.getSelectedItem(),
-                    timerBox.isSelected(), boardInfoBox.isSelected(), playerCounterBox.isSelected());
-            JOptionPane.showMessageDialog(this, "Settings saved!");
-        } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
-        }
-    }
-
-    public void resetSettings() {
-        manager.resetSettings();
-        loadToUI();
-        JOptionPane.showMessageDialog(this, "Settings reset to default.");
-    }
-
-    public void back() {
-        dispose();
-        new MainMenu().setVisible(true);
+    private void resetSettings() {
+        gameModeBox.setSelectedIndex(0);
+        boardSizeBox.setSelectedIndex(0);
+        humanIconBox.setSelectedIndex(0);
+        botIconBox.setSelectedIndex(0);
     }
 }

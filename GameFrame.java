@@ -1,166 +1,100 @@
-import javax.swing.*;
+package tictactoe;
+
 import java.awt.*;
+import javax.swing.*;
 
 public class GameFrame extends JFrame {
-    private GameBoard gameBoard;
-    private GameLogic logic = new GameLogic();
-    private BotPlayer bot = new BotPlayer();
-    private SettingsManager settings = new SettingsManager();
-    private MusicPlayer musicPlayer;
-    private GameTimer timer;
 
-    private JLabel statusLabel, timerLabel, spotsLabel, humanLabel, botLabel;
-    private JButton muteButton, homeButton, playAgainButton;
-    private int spotsTaken = 0;
-    private int humanWins = 0;
-    private int botWins = 0;
+    private JLabel timerLabel;
+    private JLabel takenLabel;
+    private JLabel humanWinLabel;
+    private JLabel botWinLabel;
+    private JPanel boardPanel;
+    private JButton muteButton;
+    private int boardSize = 3;
+    private boolean muted = false;
 
     public GameFrame() {
         setTitle("Tic-Tac-Toe Game");
+        setSize(270, 370);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(420, 600);
         setLocationRelativeTo(null);
-        setLayout(new BorderLayout(10, 10));
+        setResizable(false);
 
-        statusLabel = new JLabel("Your Turn", SwingConstants.CENTER);
-        statusLabel.setFont(new Font("Arial", Font.BOLD, 24));
-        add(statusLabel, BorderLayout.NORTH);
+        JPanel mainPanel = new JPanel(new BorderLayout(8, 8));
+        mainPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        mainPanel.setBackground(new Color(245, 245, 245));
 
-        JPanel infoPanel = new JPanel(new FlowLayout());
-        timerLabel = new JLabel("◷ 0");
-        spotsLabel = new JLabel("▢ 0");
-        humanLabel = new JLabel("♙ 0");
-        botLabel = new JLabel("☻ 0");
-        muteButton = new JButton("🔊");
-        homeButton = new JButton("Home");
+        mainPanel.add(createTopPanel(), BorderLayout.NORTH);
+        mainPanel.add(createBoardPanel(), BorderLayout.CENTER);
+        mainPanel.add(createBottomPanel(), BorderLayout.SOUTH);
 
-        if (settings.isShowTimer()) infoPanel.add(timerLabel);
-        if (settings.isShowBoardInfo()) infoPanel.add(spotsLabel);
-        if (settings.isShowPlayerCounter()) {
-            infoPanel.add(humanLabel);
-            infoPanel.add(botLabel);
-        }
-        infoPanel.add(muteButton);
-        infoPanel.add(homeButton);
-        add(infoPanel, BorderLayout.SOUTH);
-
-        gameBoard = new GameBoard(settings.getBoardSize());
-        gameBoard.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
-        add(gameBoard, BorderLayout.CENTER);
-
-        playAgainButton = new JButton("↻ Play again");
-        playAgainButton.setVisible(false);
-        infoPanel.add(playAgainButton);
-
-        addListeners();
-        startMediaAndTimer();
+        add(mainPanel);
+        setVisible(true);
     }
 
-    private void addListeners() {
-        int n = settings.getBoardSize();
-        for (int r = 0; r < n; r++) {
-            for (int c = 0; c < n; c++) {
-                final int row = r, col = c;
-                gameBoard.getButton(r, c).addActionListener(e -> handleMove(row, col));
-            }
-        }
+    private JPanel createTopPanel() {
+        JPanel topPanel = new JPanel(new BorderLayout());
+        topPanel.setOpaque(false);
 
-        muteButton.addActionListener(e -> {
-            musicPlayer.toggleMute();
-            muteButton.setText(musicPlayer.isMuted() ? "🔇" : "🔊");
+        JPanel infoPanel = new JPanel(new GridLayout(1, 4, 5, 5));
+        infoPanel.setOpaque(false);
+
+        timerLabel = new JLabel("⏱ 00", SwingConstants.CENTER);
+        takenLabel = new JLabel("▣ 0", SwingConstants.CENTER);
+        humanWinLabel = new JLabel("☺ 0", SwingConstants.CENTER);
+        botWinLabel = new JLabel("☻ 0", SwingConstants.CENTER);
+
+        infoPanel.add(timerLabel);
+        infoPanel.add(takenLabel);
+        infoPanel.add(humanWinLabel);
+        infoPanel.add(botWinLabel);
+
+        muteButton = new JButton("🔊");
+        muteButton.setFocusPainted(false);
+        muteButton.addActionListener(e -> toggleMute());
+
+        topPanel.add(infoPanel, BorderLayout.CENTER);
+        topPanel.add(muteButton, BorderLayout.EAST);
+
+        return topPanel;
+    }
+
+    private JPanel createBoardPanel() {
+        boardPanel = new JPanel(new GridLayout(boardSize, boardSize, 5, 5));
+        boardPanel.setBackground(new Color(245, 245, 245));
+
+        for (int i = 0; i < boardSize * boardSize; i++) {
+            JButton cell = new JButton("");
+            cell.setFont(new Font("Arial", Font.BOLD, 22));
+            cell.setFocusPainted(false);
+            boardPanel.add(cell);
+        }
+        return boardPanel;
+    }
+
+    private JPanel createBottomPanel() {
+        JPanel bottomPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 5));
+        bottomPanel.setOpaque(false);
+
+        JButton homeButton = new JButton("Home");
+        JButton resetButton = new JButton("Reset");
+
+        homeButton.addActionListener(e -> {
+            dispose();
+            new MainMenu();
         });
 
-        homeButton.addActionListener(e -> goHome());
-        playAgainButton.addActionListener(e -> restartGame());
+        resetButton.addActionListener(e -> JOptionPane.showMessageDialog(this, "Reset board interface only."));
+
+        bottomPanel.add(homeButton);
+        bottomPanel.add(resetButton);
+
+        return bottomPanel;
     }
 
-    private void handleMove(int row, int col) {
-        if (logic.isGameOver() || gameBoard.getBoard()[row][col] != ' ') return;
-
-        char player = logic.getCurrentPlayer();
-        gameBoard.updateBoard(row, col, player);
-        spotsTaken++;
-        updateInfo();
-
-        if (finishIfEnded(row, col)) return;
-
-        if (settings.getGameMode().equals("Singleplayer")) {
-            logic.switchPlayer();
-            statusLabel.setText("Bot Turn");
-
-            Timer delay = new Timer(400, e -> {
-                int[] move = bot.makeMove(gameBoard.getBoard());
-                if (move != null) {
-                    gameBoard.updateBoard(move[0], move[1], bot.getBotSymbol());
-                    spotsTaken++;
-                    updateInfo();
-                    if (!finishIfEnded(move[0], move[1])) {
-                        logic.switchPlayer();
-                        statusLabel.setText("Your Turn");
-                    }
-                }
-            });
-            delay.setRepeats(false);
-            delay.start();
-        } else {
-            logic.switchPlayer();
-            statusLabel.setText("Player " + logic.getCurrentPlayer() + " Turn");
-        }
-    }
-
-    private boolean finishIfEnded(int row, int col) {
-        if (logic.checkWinner(gameBoard.getBoard())) {
-            gameBoard.highlight(row, col);
-            if (logic.getWinner() == 'X') {
-                humanWins++;
-                statusLabel.setText("You won!");
-            } else {
-                botWins++;
-                statusLabel.setText(settings.getGameMode().equals("Singleplayer") ? "You lost!" : "Player O won!");
-            }
-            endGame();
-            return true;
-        }
-
-        if (logic.checkDraw(gameBoard.getBoard())) {
-            statusLabel.setText("Draw!");
-            endGame();
-            return true;
-        }
-        return false;
-    }
-
-    private void updateInfo() {
-        spotsLabel.setText("▢ " + spotsTaken);
-        humanLabel.setText("♙ " + humanWins);
-        botLabel.setText("☻ " + botWins);
-    }
-
-    private void endGame() {
-        if (timer != null) timer.stopTimer();
-        playAgainButton.setVisible(true);
-    }
-
-    private void restartGame() {
-        dispose();
-        if (musicPlayer != null) musicPlayer.stopMusic();
-        new GameFrame().setVisible(true);
-    }
-
-    private void goHome() {
-        if (timer != null) timer.stopTimer();
-        if (musicPlayer != null) musicPlayer.stopMusic();
-        dispose();
-        new MainMenu().setVisible(true);
-    }
-
-    private void startMediaAndTimer() {
-        musicPlayer = new MusicPlayer();
-        musicPlayer.start();
-
-        if (settings.isShowTimer()) {
-            timer = new GameTimer(timerLabel);
-            timer.start();
-        }
+    private void toggleMute() {
+        muted = !muted;
+        muteButton.setText(muted ? "🔇" : "🔊");
     }
 }

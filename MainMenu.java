@@ -1,40 +1,55 @@
-import javax.swing.*;
+package tictactoe;
+
 import java.awt.*;
+import javax.swing.*;
 
 public class MainMenu extends JFrame {
-    private JButton playButton, settingsButton;
 
     public MainMenu() {
         setTitle("Tic-Tac-Toe");
+        setSize(180, 230);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(360, 520);
         setLocationRelativeTo(null);
-        setLayout(new BorderLayout());
+        setResizable(false);
 
-        JLabel title = new JLabel("<html><center>Tic-Tac-Toe<br>Game Application</center></html>", SwingConstants.CENTER);
-        title.setFont(new Font("Arial", Font.BOLD, 28));
-        add(title, BorderLayout.CENTER);
+        JPanel panel = new JPanel();
+        panel.setBackground(new Color(245, 245, 245));
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.setBorder(BorderFactory.createEmptyBorder(25, 15, 20, 15));
 
-        JPanel panel = new JPanel(new GridLayout(2, 1, 10, 10));
-        panel.setBorder(BorderFactory.createEmptyBorder(20, 60, 60, 60));
+        JLabel titleLabel = new JLabel("Tic-Tac-Toe");
+        titleLabel.setFont(new Font("Arial", Font.BOLD, 18));
+        titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        playButton = new JButton("Play");
-        settingsButton = new JButton("Settings");
+        JButton playButton = createMenuButton("▷  Play");
+        JButton settingsButton = createMenuButton("⚙  Settings");
+
+        playButton.addActionListener(e -> {
+            dispose();
+            new GameFrame();
+        });
+
+        settingsButton.addActionListener(e -> {
+            dispose();
+            new SettingsFrame();
+        });
+
+        panel.add(titleLabel);
+        panel.add(Box.createVerticalStrut(35));
         panel.add(playButton);
+        panel.add(Box.createVerticalStrut(10));
         panel.add(settingsButton);
-        add(panel, BorderLayout.SOUTH);
 
-        playButton.addActionListener(e -> openGame());
-        settingsButton.addActionListener(e -> openSettings());
+        add(panel);
+        setVisible(true);
     }
 
-    public void openGame() {
-        dispose();
-        new GameFrame().setVisible(true);
-    }
-
-    public void openSettings() {
-        dispose();
-        new SettingsFrame().setVisible(true);
+    private JButton createMenuButton(String text) {
+        JButton button = new JButton(text);
+        button.setFont(new Font("Arial", Font.PLAIN, 12));
+        button.setMaximumSize(new Dimension(120, 32));
+        button.setAlignmentX(Component.CENTER_ALIGNMENT);
+        button.setFocusPainted(false);
+        return button;
     }
 }
